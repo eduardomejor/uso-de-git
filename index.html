@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía Git y GitHub</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Distribución: cabecera con controles de tema, índice fijo a la izquierda y contenido a la derecha.
+   En móvil el índice pasa arriba como lista de dos columnas. */
+:root {
+  --bg: #faf9f6;
+  --surface: #ffffff;
+  --fg: #1c1d22;
+  --muted: #5d606b;
+  --line: #e4e2dc;
+  --hue: 250;
+  --accent: oklch(0.5 0.17 var(--hue));
+  --accent-fg: #ffffff;
+  --accent-soft: color-mix(in oklab, var(--accent) 11%, var(--bg));
+  --warn: #8a5300;
+  --warn-bg: #fdf1dc;
+  --bad: #a3262a;
+  --bad-bg: #fbe6e6;
+  --code-bg: #1b1d25;
+  --code-fg: #e9eaf0;
+  --code-line: #2c2f3a;
+  --code-muted: #8d92a3;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111318;
+    --surface: #181b22;
+    --fg: #e8e9ee;
+    --muted: #9ba0ae;
+    --line: #2a2e38;
+    --accent: oklch(0.78 0.13 var(--hue));
+    --accent-fg: #0d0f14;
+    --warn: #f1c27a;
+    --warn-bg: #2b2212;
+    --bad: #f0a0a2;
+    --bad-bg: #2d1718;
+    --code-bg: #0c0e13;
+    --code-line: #262a35;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111318;
+  --surface: #181b22;
+  --fg: #e8e9ee;
+  --muted: #9ba0ae;
+  --line: #2a2e38;
+  --accent: oklch(0.78 0.13 var(--hue));
+  --accent-fg: #0d0f14;
+  --warn: #f1c27a;
+  --warn-bg: #2b2212;
+  --bad: #f0a0a2;
+  --bad-bg: #2d1718;
+  --code-bg: #0c0e13;
+  --code-line: #262a35;
+  color-scheme: dark;
+}
+:root[data-accent="verde"] { --hue: 162; }
+:root[data-accent="violeta"] { --hue: 298; }
+:root[data-accent="naranja"] { --hue: 48; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.65;
+  padding-block: 1.25rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1120px; margin: 0 auto; }
+
+/* ---------- cabecera y controles de tema ---------- */
+.topbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 0.9rem 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.brand { font-family: var(--font-mono); font-size: 0.82rem; letter-spacing: 0.04em; color: var(--muted); text-transform: uppercase; }
+.brand b { color: var(--accent); font-weight: 500; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.1rem; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button {
+  font: inherit; font-size: 0.85rem; font-weight: 500;
+  padding: 0.4rem 0.8rem; border: 0; background: transparent; color: var(--muted); cursor: pointer;
+}
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+.seg button:hover:not([aria-pressed="true"]) { color: var(--fg); }
+.swatches { display: inline-flex; gap: 0.5rem; align-items: center; }
+.swatches button {
+  width: 1.5rem; height: 1.5rem; border-radius: 50%; padding: 0; cursor: pointer;
+  border: 2px solid var(--bg); box-shadow: 0 0 0 1px var(--line);
+}
+.swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--fg); }
+.swatches [data-set="azul"] { background: oklch(0.6 0.17 250); }
+.swatches [data-set="verde"] { background: oklch(0.65 0.15 162); }
+.swatches [data-set="violeta"] { background: oklch(0.6 0.18 298); }
+.swatches [data-set="naranja"] { background: oklch(0.72 0.16 48); }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- cabecera de contenido ---------- */
+.hero { padding: 2.5rem 0 1.5rem; max-width: 46rem; }
+.hero h1 {
+  font-family: var(--font-display); font-weight: 800;
+  font-size: clamp(2.1rem, 5.4vw, 3.5rem); line-height: 1.05; letter-spacing: -0.02em;
+  margin: 0 0 1rem; text-wrap: balance;
+}
+.hero p { margin: 0 0 0.8rem; color: var(--muted); font-size: 1.08rem; max-width: 62ch; }
+
+.layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 3.5rem; align-items: start; }
+.toc {
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + 1.25rem);
+  font-size: 0.93rem;
+}
+.toc h2 { font-family: var(--font-mono); font-size: 0.74rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.7rem; }
+.toc ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); }
+.toc a {
+  display: block; padding: 0.32rem 0 0.32rem 0.9rem; margin-left: -1px;
+  color: var(--muted); text-decoration: none; border-left: 2px solid transparent;
+}
+.toc a:hover { color: var(--fg); }
+.toc a[aria-current="true"] { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+
+/* ---------- contenido ---------- */
+main { min-width: 0; max-width: 46rem; }
+section { padding-bottom: 2.6rem; margin-bottom: 2.6rem; border-bottom: 1px solid var(--line); }
+section:last-child { border-bottom: 0; margin-bottom: 0; }
+h2.sec { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.5rem, 3.4vw, 2rem); letter-spacing: -0.01em; line-height: 1.2; margin: 0 0 1rem; text-wrap: balance; }
+h3 { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; margin: 1.8rem 0 0.5rem; }
+p { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.3rem; margin: 0 0 1rem; }
+li { margin-bottom: 0.35rem; }
+li > ul { margin-top: 0.35rem; }
+a { color: var(--accent); }
+code {
+  font-family: var(--font-mono); font-size: 0.86em;
+  background: var(--accent-soft); padding: 0.12em 0.4em; border-radius: 5px; overflow-wrap: anywhere;
+}
+h3 code { font-size: 0.85em; }
+
+.steps { list-style: none; counter-reset: paso; padding: 0; }
+.steps > li { counter-increment: paso; position: relative; padding-left: 2.6rem; margin-bottom: 1.4rem; }
+.steps > li::before {
+  content: counter(paso); position: absolute; left: 0; top: 0.05rem;
+  width: 1.8rem; height: 1.8rem; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--accent); color: var(--accent-fg);
+  font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500;
+}
+.steps > li > :last-child { margin-bottom: 0; }
+.steps strong { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; display: block; margin-bottom: 0.25rem; }
+
+/* tablas */
+.tablewrap { overflow-x: auto; margin: 0 0 1.2rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+th, td { text-align: left; padding: 0.6rem 0.9rem; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { font-family: var(--font-mono); font-size: 0.74rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); background: var(--accent-soft); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { white-space: nowrap; }
+td.bad { color: var(--bad); }
+.tablewrap.wrapfirst td:first-child { white-space: normal; }
+
+/* bloques de código */
+.code { margin: 0 0 1.2rem; border-radius: 8px; overflow: hidden; background: var(--code-bg); border: 1px solid var(--code-line); }
+.code-head { display: flex; justify-content: space-between; align-items: center; padding: 0.35rem 0.5rem 0.35rem 0.9rem; border-bottom: 1px solid var(--code-line); }
+.code-head span { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--code-muted); }
+.copy {
+  font: inherit; font-family: var(--font-mono); font-size: 0.74rem;
+  padding: 0.25rem 0.6rem; border-radius: 5px; border: 1px solid var(--code-line);
+  background: transparent; color: var(--code-fg); cursor: pointer;
+}
+.copy:hover { border-color: var(--accent); color: var(--accent); }
+.copy.ok { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+pre { margin: 0; padding: 0.9rem 1rem; overflow-x: auto; color: var(--code-fg); font-family: var(--font-mono); font-size: 0.86rem; line-height: 1.6; }
+pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+
+/* avisos */
+.note { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 0.8rem 1rem; border-radius: 0 8px 8px 0; margin: 0 0 1.2rem; }
+.note.warn { border-left-color: var(--warn); background: var(--warn-bg); }
+.note.bad { border-left-color: var(--bad); background: var(--bad-bg); }
+.note > :last-child { margin-bottom: 0; }
+.note b.label { display: block; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 0.2rem; color: var(--accent); }
+.note.warn b.label { color: var(--warn); }
+.note.bad b.label { color: var(--bad); }
+
+.err { margin-top: 2rem; }
+.err h3 { margin-top: 0; font-family: var(--font-mono); font-weight: 500; font-size: 0.95rem; }
+
+footer { margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.88rem; }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+  .toc { position: static; border: 1px solid var(--line); border-radius: 8px; padding: 1rem; background: var(--surface); }
+  .toc ol { border-left: 0; columns: 2; column-gap: 1.2rem; }
+  .toc a { padding: 0.28rem 0; border-left: 0; margin-left: 0; }
+  .toc a[aria-current="true"] { font-weight: 600; }
+  .hero { padding-top: 1.6rem; }
+}
+@media (max-width: 460px) { .toc ol { columns: 1; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">Guía de uso <b>/</b> Git y GitHub</div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Tema">
+        <button type="button" data-theme-set="system" aria-pressed="true">Sistema</button>
+        <button type="button" data-theme-set="light" aria-pressed="false">Claro</button>
+        <button type="button" data-theme-set="dark" aria-pressed="false">Oscuro</button>
+      </div>
+      <div class="swatches" role="group" aria-label="Color de acento">
+        <button type="button" data-set="azul" aria-label="Azul" aria-pressed="true"></button>
+        <button type="button" data-set="verde" aria-label="Verde" aria-pressed="false"></button>
+        <button type="button" data-set="violeta" aria-label="Violeta" aria-pressed="false"></button>
+        <button type="button" data-set="naranja" aria-label="Naranja" aria-pressed="false"></button>
+      </div>
+    </div>
+  </div>
+
+  <header class="hero">
+    <h1>Trabajar con un repositorio de GitHub desde cualquier ordenador</h1>
+    <p>Cómo descargar un proyecto en un ordenador nuevo, mantenerlo actualizado y subir tus cambios. Sirve para Windows, macOS y Linux: los comandos de Git son los mismos en todos.</p>
+    <p>En los ejemplos se usan nombres genéricos. Sustitúyelos por los tuyos:</p>
+    <div class="tablewrap wrapfirst">
+      <table>
+        <thead><tr><th>Ejemplo</th><th>Cámbialo por</th></tr></thead>
+        <tbody>
+          <tr><td><code>TU_USUARIO</code></td><td>Tu nombre de usuario de GitHub</td></tr>
+          <tr><td><code>TU_REPOSITORIO</code></td><td>El nombre de tu repositorio</td></tr>
+          <tr><td><code>E:\mi-proyecto</code></td><td>La ruta real de tu carpeta</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Índice">
+      <h2>Índice</h2>
+      <ol>
+        <li><a href="#conceptos">1. Conceptos básicos</a></li>
+        <li><a href="#antes">2. Antes de empezar</a></li>
+        <li><a href="#primera-vez">3. Primera vez en un ordenador</a></li>
+        <li><a href="#flujo">4. Flujo de trabajo diario</a></li>
+        <li><a href="#usb">5. Trabajar desde un USB</a></li>
+        <li><a href="#sesion">6. Iniciar sesión en GitHub</a></li>
+        <li><a href="#errores">7. Errores frecuentes</a></li>
+        <li><a href="#comandos">8. Comandos útiles</a></li>
+        <li><a href="#resumen">9. Resumen rápido</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section id="conceptos">
+        <h2 class="sec">1. Conceptos básicos</h2>
+        <div class="tablewrap wrapfirst">
+          <table>
+            <thead><tr><th>Término</th><th>Qué significa</th></tr></thead>
+            <tbody>
+              <tr><td><b>Repositorio</b></td><td>La carpeta del proyecto con todo su historial de cambios</td></tr>
+              <tr><td><b>GitHub</b></td><td>El sitio web donde se guarda una copia del repositorio en internet</td></tr>
+              <tr><td><b>Clonar</b> (<code>clone</code>)</td><td>Descargar el repositorio por primera vez a tu ordenador</td></tr>
+              <tr><td><b>Commit</b></td><td>Una "foto" de tus cambios con un mensaje que los describe</td></tr>
+              <tr><td><b>Push</b></td><td>Subir tus commits de tu ordenador a GitHub</td></tr>
+              <tr><td><b>Pull</b></td><td>Bajar de GitHub los cambios que no tienes en tu ordenador</td></tr>
+              <tr><td><b>Rama</b> (<code>branch</code>)</td><td>Una línea de trabajo del proyecto. La principal suele llamarse <code>main</code> (en repositorios antiguos, <code>master</code>)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>GitHub guarda la copia central y cada ordenador tiene su copia local. Con <code>pull</code> te traes lo nuevo y con <code>push</code> envías lo tuyo.</p>
+      </section>
+
+      <section id="antes">
+        <h2 class="sec">2. Antes de empezar</h2>
+        <h3>Instalar Git</h3>
+        <p>Descárgalo desde <a href="https://git-scm.com" target="_blank" rel="noopener">git-scm.com</a> e instálalo con las opciones por defecto. Para comprobar que funciona, abre una terminal y escribe:</p>
+        <div class="code"><div class="code-head"><span>terminal</span><button type="button" class="copy">Copiar</button></div><pre><code>git --version</code></pre></div>
+        <p>Debe mostrar un número de versión.</p>
+
+        <h3>Configurar tu nombre y correo</h3>
+        <p>Se hace una sola vez por ordenador. Git los guarda en cada commit.</p>
+        <div class="code"><div class="code-head"><span>terminal</span><button type="button" class="copy">Copiar</button></div><pre><code>git config --global user.name "Tu Nombre"
+git config --global user.email "tu_correo@ejemplo.com"</code></pre></div>
+
+        <h3>Cómo abrir la terminal</h3>
+        <ul>
+          <li><b>Windows:</b> busca "CMD" o "PowerShell" en el menú Inicio.</li>
+          <li><b>macOS:</b> abre la aplicación "Terminal".</li>
+          <li><b>Linux:</b> <code>Ctrl + Alt + T</code> en la mayoría de distribuciones.</li>
+        </ul>
+      </section>
+
+      <section id="primera-vez">
+        <h2 class="sec">3. Primera vez en un ordenador nuevo</h2>
+        <ol class="steps">
+          <li>
+            <strong>Elige dónde guardar el proyecto</strong>
+            <p>Navega en la terminal hasta la carpeta donde quieras tenerlo. Por ejemplo, el escritorio:</p>
+            <div class="code"><div class="code-head"><span>windows</span><button type="button" class="copy">Copiar</button></div><pre><code>cd %USERPROFILE%\Desktop</code></pre></div>
+            <p>En macOS o Linux sería <code>cd ~/Desktop</code>.</p>
+          </li>
+          <li>
+            <strong>Clona el repositorio</strong>
+            <p>Copia la dirección desde GitHub (botón verde <b>Code</b>) y ejecuta:</p>
+            <div class="code"><div class="code-head"><span>terminal</span><button type="button" class="copy">Copiar</button></div><pre><code>git clone https://github.com/TU_USUARIO/TU_REPOSITORIO.git</code></pre></div>
+            <p>Se crea una carpeta con el nombre del repositorio.</p>
+          </li>
+          <li>
+            <strong>Entra en la carpeta</strong>
+            <div class="code"><div class="code-head"><span>terminal</span><button type="button" class="copy">Copiar</button></div><pre><code>cd TU_REPOSITORIO</code></pre></div>
+          </li>
+          <li>
+            <strong>Comprueba la conexión con GitHub</strong>
+            <div class="code"><div class="code-head"><span>terminal</span><button type="button" class="copy">Copiar</button></div><pre><code>git remote -v</code></pre></div>
+            <p>Debe aparecer algo así:</p>
+            <div class="code"><div class="code-head"><span>salida</span></div><pre><code>origin  https://github.com/TU_USUARIO/TU_REPOSITORIO.git (fetch)
+origin  https://github.com/TU_USUARIO/TU_REPOSITORIO.git (push)</code></pre></div>
+          </li>
+        </ol>
+        <div class="note warn"><b class="label">Ojo</b><p>No ejecutes <code>git init</code> ni <code>git remote add</code> después de clonar. Esos comandos solo sirven para conectar una carpeta nueva y vacía con un repositorio. Con <code>git clone</code> la conexión ya queda hecha.</p></div>
+      </section>
+
+      <section id="flujo">
+        <h2 class="sec">4. Flujo de trabajo diario</h2>
+        <h3>Antes de empezar: bajar lo último</h3>
+        <p>Abre la terminal dentro de la carpeta del proyecto y ejecuta:</p>
+        <div class="code"><div class="code-head"><span>terminal</span><button type="button" class="copy">Copiar</button></div><pre><code>git pull origin main</code></pre></div>
+        <p>Así tienes la versión más reciente. Es importante si trabajas desde varios ordenadores o con más personas.</p>
+
+        <h3>Al terminar: subir tus cambios</h3>
+        <p>Son tres comandos, siempre en este orden:</p>
+        <div class="code"><div class="code-head"><span>terminal</span><button type="button" class="copy">Copiar</button></div><pre><code>git add .
+git commit -m "Descripción de lo que has cambiado"
+git push origin main</code></pre></div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Comando</th><th>Qué hace</th></tr></thead>
+            <tbody>
+              <tr><td><code>git add .</code></td><td>Prepara todos los archivos modificados para el commit</td></tr>
+              <tr><td><code>git commit -m "..."</code></td><td>Guarda los cambios en el historial con un mensaje</td></tr>
+              <tr><td><code>git push origin main</code></td><td>Sube los commits a GitHub</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Cómo escribir buenos mensajes de commit</h3>
+        <p>El mensaje debe decir qué has hecho, en pocas palabras.</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Mal</th><th>Bien</th></tr></thead>
+            <tbody>
+              <tr><td class="bad"><code>cambios</code></td><td><code>Añade formulario de contacto</code></td></tr>
+              <tr><td class="bad"><code>arreglo</code></td><td><code>Corrige enlace roto en el menú</code></td></tr>
+              <tr><td class="bad"><code>asdf</code></td><td><code>Actualiza estilos de la página de inicio</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Ejemplo completo</h3>
+        <p>Has añadido una página nueva y quieres subirla:</p>
+        <div class="code"><div class="code-head"><span>windows</span><button type="button" class="copy">Copiar</button></div><pre><code>cd C:\proyectos\mi-web
+git pull origin main
+git add .
+git commit -m "Añade página de contacto"
+git push origin main</code></pre></div>
+
+        <h3>Si solo usas el repositorio tú, desde un único ordenador</h3>
+        <p>Puedes saltarte el <code>pull</code> y hacer directamente:</p>
+        <div class="code"><div class="code-head"><span>terminal</span><button type="button" class="copy">Copiar</button></div><pre><code>git add .
+git commit -m "Mis cambios"
+git push</code></pre></div>
+        <p>Aun así, hacer <code>git pull origin main</code> al empezar es una buena costumbre.</p>
+      </section>
+
+      <section id="usb">
+        <h2 class="sec">5. Trabajar desde un USB</h2>
+        <p>Llevar el proyecto en un USB sirve para tenerlo en cualquier ordenador, pero hay que seguir algunas reglas.</p>
+
+        <h3>Si el USB todavía no tiene el proyecto</h3>
+        <p>Cambia a la unidad del USB (por ejemplo <code>E:</code>) y clona allí:</p>
+        <div class="code"><div class="code-head"><span>windows</span><button type="button" class="copy">Copiar</button></div><pre><code>E:
+cd \
+git clone https://github.com/TU_USUARIO/TU_REPOSITORIO.git
+cd TU_REPOSITORIO</code></pre></div>
+
+        <h3>Si el USB ya tiene el proyecto</h3>
+        <p>Si dentro de la carpeta hay una subcarpeta oculta llamada <code>.git</code>, no lo vuelvas a clonar. Entra directamente y actualiza:</p>
+        <div class="code"><div class="code-head"><span>windows</span><button type="button" class="copy">Copiar</button></div><pre><code>cd E:\TU_REPOSITORIO
+git pull origin main</code></pre></div>
+
+        <h3>Consejos</h3>
+        <ul>
+          <li><b>La letra de la unidad cambia.</b> Hoy es <code>E:</code> y en otro ordenador puede ser <code>F:</code> o <code>D:</code>. Míralo en el Explorador de archivos antes de escribir la ruta.</li>
+          <li><b>Expúlsalo siempre con la opción "Expulsar".</b> Si lo sacas sin hacerlo, puedes corromper el repositorio.</li>
+          <li><b>El USB no sustituye a GitHub.</b> Haz <code>push</code> con regularidad para tener una copia en internet por si el USB se pierde o falla.</li>
+        </ul>
+      </section>
+
+      <section id="sesion">
+        <h2 class="sec">6. Iniciar sesión en GitHub</h2>
+        <p>La primera vez que hagas <code>git push</code> en un ordenador, GitHub te pedirá identificarte.</p>
+
+        <h3>Si se abre el navegador</h3>
+        <p>Inicia sesión en GitHub y acepta los permisos. Lo normal es que no te lo vuelva a pedir en ese ordenador.</p>
+
+        <h3>Si te pide usuario y contraseña en la terminal</h3>
+        <ul>
+          <li><b>Usuario:</b> tu nombre de usuario de GitHub.</li>
+          <li><b>Contraseña:</b> no vale la contraseña normal de tu cuenta. Debes usar un <b>token de acceso personal</b>.</li>
+        </ul>
+
+        <h3>Cómo crear un token</h3>
+        <ol>
+          <li>Entra en GitHub e inicia sesión.</li>
+          <li>Pulsa tu foto de perfil (arriba a la derecha) y entra en <b>Settings</b>.</li>
+          <li>Baja hasta <b>Developer settings</b> (al final del menú de la izquierda).</li>
+          <li>Entra en <b>Personal access tokens</b> y elige <b>Tokens (classic)</b> o <b>Fine-grained tokens</b>.</li>
+          <li>Crea un token nuevo, ponle un nombre y marca el permiso de acceso a repositorios (<code>repo</code> en los clásicos).</li>
+          <li>Copia el token en cuanto aparezca, porque no se vuelve a mostrar.</li>
+          <li>Pégalo cuando Git te pida la contraseña.</li>
+        </ol>
+        <div class="note bad"><b class="label">Importante</b><p>Guarda el token en un lugar seguro, como un gestor de contraseñas. Quien lo tenga puede modificar tus repositorios. No lo subas nunca a GitHub ni lo compartas.</p></div>
+      </section>
+
+      <section id="errores">
+        <h2 class="sec">7. Errores frecuentes</h2>
+
+        <div class="err">
+          <h3><code>fatal: detected dubious ownership in repository</code></h3>
+          <p>Aparece sobre todo con USBs y carpetas compartidas. Git no se fía de la carpeta porque pertenece a otro usuario del sistema. Se soluciona una sola vez, cambiando la ruta por la tuya:</p>
+          <div class="code"><div class="code-head"><span>terminal</span><button type="button" class="copy">Copiar</button></div><pre><code>git config --global --add safe.directory "E:/TU_REPOSITORIO"</code></pre></div>
+          <p>Fíjate en que la ruta lleva barras normales (<code>/</code>).</p>
+        </div>
+
+        <div class="err">
+          <h3><code>fatal: not a git repository</code></h3>
+          <p>Estás en una carpeta que no es un repositorio. Comprueba con <code>cd</code> que estás dentro de la carpeta del proyecto, la que contiene la carpeta oculta <code>.git</code>.</p>
+        </div>
+
+        <div class="err">
+          <h3><code>failed to push some refs</code> o <code>rejected ... fetch first</code></h3>
+          <p>GitHub tiene cambios que tú no tienes, normalmente porque subiste algo desde otro ordenador. Baja primero lo nuevo y vuelve a subir:</p>
+          <div class="code"><div class="code-head"><span>terminal</span><button type="button" class="copy">Copiar</button></div><pre><code>git pull origin main
+git push origin main</code></pre></div>
+        </div>
+
+        <div class="err">
+          <h3><code>CONFLICT (content)</code> al hacer pull</h3>
+          <p>Has modificado el mismo trozo de un archivo que ya cambió en GitHub. Git no sabe cuál conservar y marca el archivo así:</p>
+          <div class="code"><div class="code-head"><span>archivo</span></div><pre><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+tu versión
+=======
+la versión de GitHub
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; origin/main</code></pre></div>
+          <ol>
+            <li>Abre el archivo y decide qué versión dejar, o combínalas.</li>
+            <li>Borra las líneas con <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code> y <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>.</li>
+            <li>Guarda y termina con:</li>
+          </ol>
+          <div class="code"><div class="code-head"><span>terminal</span><button type="button" class="copy">Copiar</button></div><pre><code>git add .
+git commit -m "Resuelve conflicto"
+git push origin main</code></pre></div>
+        </div>
+
+        <div class="err">
+          <h3><code>src refspec main does not match any</code></h3>
+          <p>Puede que tu rama principal se llame <code>master</code> y no <code>main</code>. Compruébalo:</p>
+          <div class="code"><div class="code-head"><span>terminal</span><button type="button" class="copy">Copiar</button></div><pre><code>git branch</code></pre></div>
+          <p>Usa el nombre que salga marcado con <code>*</code> en vez de <code>main</code>.</p>
+        </div>
+
+        <div class="err">
+          <h3><code>nothing to commit, working tree clean</code></h3>
+          <p>No es un error: significa que no has cambiado nada desde el último commit. Si esperabas cambios, comprueba que has guardado los archivos en el editor.</p>
+        </div>
+
+        <div class="err">
+          <h3><code>Authentication failed</code></h3>
+          <p>Estás usando la contraseña normal en vez del token. Revisa la sección <a href="#sesion">Iniciar sesión en GitHub</a>.</p>
+        </div>
+      </section>
+
+      <section id="comandos">
+        <h2 class="sec">8. Comandos útiles</h2>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Comando</th><th>Para qué sirve</th></tr></thead>
+            <tbody>
+              <tr><td><code>git status</code></td><td>Ver qué archivos has cambiado y cuáles están preparados</td></tr>
+              <tr><td><code>git log</code></td><td>Ver el historial de commits (sal con <code>q</code>)</td></tr>
+              <tr><td><code>git log --oneline</code></td><td>Historial resumido en una línea por commit</td></tr>
+              <tr><td><code>git remote -v</code></td><td>Ver a qué repositorio de GitHub está conectada la carpeta</td></tr>
+              <tr><td><code>git branch</code></td><td>Ver las ramas y en cuál estás</td></tr>
+              <tr><td><code>git diff</code></td><td>Ver las líneas exactas que has modificado</td></tr>
+              <tr><td><code>git pull origin main</code></td><td>Descargar cambios de GitHub</td></tr>
+              <tr><td><code>git push origin main</code></td><td>Subir cambios a GitHub</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="resumen">
+        <h2 class="sec">9. Resumen rápido</h2>
+        <h3>Primera vez en un ordenador</h3>
+        <div class="code"><div class="code-head"><span>terminal</span><button type="button" class="copy">Copiar</button></div><pre><code>git clone https://github.com/TU_USUARIO/TU_REPOSITORIO.git
+cd TU_REPOSITORIO</code></pre></div>
+        <h3>Cada vez que trabajes</h3>
+        <div class="code"><div class="code-head"><span>terminal</span><button type="button" class="copy">Copiar</button></div><pre><code>git pull origin main
+git add .
+git commit -m "Mensaje claro"
+git push origin main</code></pre></div>
+        <div class="note"><b class="label">Si algo falla</b><p><code>git status</code> te dice en qué estado está tu carpeta, y la sección de <a href="#errores">errores frecuentes</a> recoge los casos más habituales.</p></div>
+      </section>
+
+      <footer>Los cambios de tema y de color se recuerdan en este navegador.</footer>
+    </main>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  var themeBtns = document.querySelectorAll('[data-theme-set]');
+  var accentBtns = document.querySelectorAll('[data-set]');
+
+  function paint(theme, accent) {
+    themeBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-theme-set') === theme)); });
+    accentBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-set') === accent)); });
+  }
+  function setTheme(t) {
+    if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
+  }
+  function setAccent(a) {
+    if (a === 'azul') root.removeAttribute('data-accent'); else root.setAttribute('data-accent', a);
+  }
+
+  var theme = load('guia-git-tema') || 'system';
+  var accent = load('guia-git-acento') || 'azul';
+  if (theme !== 'system') setTheme(theme);
+  setAccent(accent);
+  paint(theme, accent);
+
+  themeBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      theme = b.getAttribute('data-theme-set');
+      setTheme(theme); save('guia-git-tema', theme); paint(theme, accent);
+    });
+  });
+  accentBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      accent = b.getAttribute('data-set');
+      setAccent(accent); save('guia-git-acento', accent); paint(theme, accent);
+    });
+  });
+
+  /* botones de copiar: si el portapapeles no está permitido, se selecciona el texto */
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var code = btn.closest('.code').querySelector('code');
+      var text = code.innerText;
+      function done() {
+        btn.textContent = 'Copiado'; btn.classList.add('ok');
+        setTimeout(function () { btn.textContent = 'Copiar'; btn.classList.remove('ok'); }, 1500);
+      }
+      function fallback() {
+        var r = document.createRange(); r.selectNodeContents(code);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        btn.textContent = 'Selecciona y copia';
+        setTimeout(function () { btn.textContent = 'Copiar'; }, 2000);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else { fallback(); }
+    });
+  });
+
+  /* marca en el índice la sección que se está leyendo */
+  var links = {};
+  document.querySelectorAll('.toc a').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+  var sections = document.querySelectorAll('main section[id]');
+  function mark(id) {
+    Object.keys(links).forEach(function (k) {
+      if (k === id) links[k].setAttribute('aria-current', 'true'); else links[k].removeAttribute('aria-current');
+    });
+  }
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) mark(e.target.id); });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    sections.forEach(function (s) { io.observe(s); });
+  }
+  mark('conceptos');
+})();
+</script>
+</body>
+</html>
